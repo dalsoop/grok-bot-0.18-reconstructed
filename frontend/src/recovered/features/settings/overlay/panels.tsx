@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n, type Locale } from "../../../../i18n";
 import type { CursorUsageSummary, CursorUsageUpgradeAction, DesktopTimeZoneState } from "../../../contracts/desktop-bridge";
 import { egressTunnelStatusDescription, type EgressTunnelStatus, type UpdateStatus, type UpdateTrack } from "./updates";
 // @evidence src/app/dist/renderer/assets/index-BlqerJhg.js#L1
@@ -77,19 +78,24 @@ export interface ThemePreferencePickerProps {
 }
 
 export function ThemePreferencePicker({ value, disabled = false, onChange }: ThemePreferencePickerProps) {
+  const { t } = useI18n();
   return <SandSelect
-    ariaLabel="Theme"
+    ariaLabel={t("settings.appearance.theme")}
     className="ui-select-trigger"
     disabled={disabled}
     menuSize="md"
     onValueChange={onChange}
-    options={THEME_PREFERENCE_OPTIONS}
+    options={THEME_PREFERENCE_OPTIONS.map((option) => ({
+      ...option,
+      label: t(`settings.appearance.${option.value}`, option.label)
+    }))}
     placement="bottom-end"
     value={value}
   />;
 }
 
 export function GeneralSettingsPanel({ account, accountPending = false, accountError = null, theme, onAccountAction, onThemeChange, timeZone, localToolPermission, securityKey, autoReview, platform }: GeneralSettingsPanelProps) {
+  const { t } = useI18n();
   const [emailCopied, setEmailCopied] = useState(false);
   const [themePending, setThemePending] = useState(false);
   const signedIn = account.kind === "logged-in";
@@ -100,9 +106,9 @@ export function GeneralSettingsPanel({ account, accountPending = false, accountE
     const timeout = window.setTimeout(() => setEmailCopied(false), 2000);
     return () => window.clearTimeout(timeout);
   }, [emailCopied]);
-  const title = signedIn ? account.name : account.kind === "logging-in" ? "Signing in" : "Not signed in";
-  const detail = signedIn ? account.email ?? "Signed in to Cursor" : account.kind === "logging-in" ? "Finish signing in from your browser" : "Connect your Cursor account to Grok Bot";
-  const action = signedIn ? "Sign Out" : account.kind === "logging-in" ? "Cancel" : "Sign In with Cursor";
+  const title = signedIn ? account.name : account.kind === "logging-in" ? t("settings.account.signingIn") : t("settings.account.notSignedIn");
+  const detail = signedIn ? account.email ?? t("settings.account.signedInToCursor") : account.kind === "logging-in" ? t("settings.account.finishInBrowser") : t("settings.account.connectCursor");
+  const action = signedIn ? t("settings.account.signOut") : account.kind === "logging-in" ? t("settings.account.cancel") : t("settings.account.signInWithCursor");
   // @evidence recovered/frontend/app/assets/index-BlqerJhg.js#L40-L50
   const copyEmail = async () => {
     if (!signedIn || account.email == null || typeof navigator === "undefined" || navigator.clipboard == null) return;
@@ -124,7 +130,7 @@ export function GeneralSettingsPanel({ account, accountPending = false, accountE
 
   return (
     <div className="sand-settings-general">
-      <SettingsGroup title="Account">
+      <SettingsGroup title={t("settings.groups.account")}>
         <div className="sand-account-card" data-state={account.kind}>
           <span aria-hidden="true" className="sand-account-card__avatar">
             {signedIn && account.avatarDataUrl ? <img alt="" src={account.avatarDataUrl} /> : title.slice(0, 1).toLocaleUpperCase()}
@@ -132,20 +138,21 @@ export function GeneralSettingsPanel({ account, accountPending = false, accountE
           <span className="sand-account-card__body">
             <strong>{title}</strong>
             <span>{detail}</span>
-            {signedIn && account.email ? <SandIconButton aria-label="Copy email address" className="sand-account-card__copy-email" icon={emailCopied ? "check" : "copy"} label="Copy email address" onClick={() => void copyEmail()} platform={platform} size="sm" title="Copy email address" /> : null}
+            {signedIn && account.email ? <SandIconButton aria-label={t("settings.account.copyEmail")} className="sand-account-card__copy-email" icon={emailCopied ? "check" : "copy"} label={t("settings.account.copyEmail")} onClick={() => void copyEmail()} platform={platform} size="sm" title={t("settings.account.copyEmail")} /> : null}
           </span>
           <SandButton disabled={isAccountPending} onClick={onAccountAction} shape="pill" size="md" variant={signedIn ? "secondary" : "primary"}>{action}</SandButton>
         </div>
         {visibleAccountError ? <p className="sand-account__error">{visibleAccountError}</p> : null}
       </SettingsGroup>
 
-      <SettingsGroup title="Appearance">
+      <SettingsGroup title={t("settings.groups.appearance")}>
         <label>
-          <span>Theme</span>
+          <span>{t("settings.appearance.theme")}</span>
           <ThemePreferencePicker disabled={themePending} onChange={handleThemeChange} value={theme} />
         </label>
       </SettingsGroup>
-      {timeZone || localToolPermission || autoReview ? <SettingsGroup title="Agent">
+      <LanguageSettingsGroup />
+      {timeZone || localToolPermission || autoReview ? <SettingsGroup title={t("settings.groups.agent")}>
         {timeZone ? <TimeZoneSettingsPanel {...timeZone} /> : null}
         {localToolPermission ? <LocalToolPermissionSettingsPanel {...localToolPermission} /> : null}
         {autoReview ? <AutoReviewRulesPanel {...autoReview} /> : null}
@@ -165,24 +172,25 @@ export interface SecurityKeySettingsGroupProps {
 
 // @evidence recovered/frontend/app/assets/index-BlqerJhg.js#L519-L529
 export function SecurityKeySettingsGroup({ enabled, platform, onChange }: SecurityKeySettingsGroupProps) {
+  const { t } = useI18n();
   const action = useAsyncAction(onChange);
   const isPending = action.isPending;
   const supported = SECURITY_KEY_PLATFORMS.includes(platform);
   const description = supported
-    ? "Allow Grok Bot to use a security key (such as a YubiKey) connected to your computer. You’ll be asked to approve each use."
-    : "Security keys from Grok Bot's computer aren't supported on this platform yet.";
+    ? t("settings.security.supported")
+    : t("settings.security.unsupported");
   const handleChange = () => {
     if (!supported || isPending) return;
     action.dispatch(!enabled);
   };
 
   return (
-    <SettingsGroup title="Security Key">
+    <SettingsGroup title={t("settings.groups.securityKey")}>
       <div className="sand-settings-row">
         <SandSwitch
           checked={supported && enabled}
           disabled={isPending || !supported}
-          label={<span className="sand-settings-copy"><strong>Use hardware security keys</strong><small>{description}</small></span>}
+          label={<span className="sand-settings-copy"><strong>{t("settings.security.useKeys")}</strong><small>{description}</small></span>}
           onCheckedChange={handleChange}
         />
       </div>
@@ -196,25 +204,30 @@ export interface LocalToolPermissionSettingsPanelProps {
 }
 
 export function LocalToolPermissionSettingsPanel({ state, onChange }: LocalToolPermissionSettingsPanelProps) {
+  const { t } = useI18n();
   const action = useAsyncAction(onChange);
   const isPending = action.isPending;
   const handleChange = (permission: LocalToolPermission) => {
     action.dispatch(permission);
   };
+  const localizedOptions = LOCAL_TOOL_PERMISSION_OPTIONS.map((option) => ({
+    ...option,
+    label: t(`settings.agent.${option.value}`, option.label)
+  }));
 
   return (
     <label>
       <span>
-        <strong>Execution on Local Computer</strong>
-        <small>Let the assistant open files and run tasks on your computer. Auto-review still checks everything first.</small>
-        {state.ceiling != null ? <small>Your team&apos;s admin allows at most &quot;{LOCAL_TOOL_PERMISSION_OPTIONS.find((option) => option.value === state.ceiling)?.label}&quot;</small> : null}
+        <strong>{t("settings.agent.localExec")}</strong>
+        <small>{t("settings.agent.localExecHelp")}</small>
+        {state.ceiling != null ? <small>Your team&apos;s admin allows at most &quot;{localizedOptions.find((option) => option.value === state.ceiling)?.label}&quot;</small> : null}
       </span>
       <SandSelect
-        ariaLabel="Execution on Local Computer"
+        ariaLabel={t("settings.agent.localExec")}
         className="ui-select-trigger"
         disabled={isPending}
         onValueChange={handleChange}
-        options={LOCAL_TOOL_PERMISSION_OPTIONS.map((option) => ({ ...option, disabled: localToolPermissionExceedsCeiling(option.value, state.ceiling) }))}
+        options={localizedOptions.map((option) => ({ ...option, disabled: localToolPermissionExceedsCeiling(option.value, state.ceiling) }))}
         placement="bottom-end"
         value={state.permission}
       />
@@ -240,9 +253,12 @@ function supportedTimeZones(): string[] {
 }
 
 export function TimeZoneSettingsPanel({ state, onChange }: TimeZoneSettingsPanelProps) {
+  const { t } = useI18n();
   const action = useAsyncAction(onChange);
   const isPending = action.isPending;
-  const autoLabel = state.detectedTimeZone == null ? "Auto-detect" : `Auto-detect (${formatTimeZoneName(state.detectedTimeZone)})`;
+  const autoLabel = state.detectedTimeZone == null
+    ? t("settings.agent.autoDetect")
+    : t("settings.agent.autoDetectNamed", undefined, { name: formatTimeZoneName(state.detectedTimeZone) });
   const options = supportedTimeZones();
   const values = [
     { value: "auto", label: autoLabel },
@@ -257,8 +273,8 @@ export function TimeZoneSettingsPanel({ state, onChange }: TimeZoneSettingsPanel
 
   return (
     <label>
-      <span>Timezone</span>
-      <SandSelect ariaLabel="Timezone" className="ui-select-trigger" disabled={isPending} onValueChange={handleChange} options={values} placement="bottom-end" value={state.overrideTimeZone ?? "auto"} />
+      <span>{t("settings.agent.timezone")}</span>
+      <SandSelect ariaLabel={t("settings.agent.timezone")} className="ui-select-trigger" disabled={isPending} onValueChange={handleChange} options={values} placement="bottom-end" value={state.overrideTimeZone ?? "auto"} />
     </label>
   );
 }
@@ -465,31 +481,32 @@ export interface RouterSettingsPanelProps {
 }
 
 export function RouterSettingsPanel({ provider, pending = false, onChange }: RouterSettingsPanelProps) {
+  const { t } = useI18n();
   const selectedProvider = routerProviderById(provider);
   return (
     <div className="sand-router-section">
-      <SettingsGroup title="Provider">
+      <SettingsGroup title={t("settings.groups.provider")}>
         <label className="sand-settings-row">
           <span className="sand-settings-copy">
-            <strong>Route agent requests through</strong>
-            <small>{selectedProvider.description}</small>
+            <strong>{t("settings.router.routeThrough")}</strong>
+            <small>{t(`router.${selectedProvider.id}.description`, selectedProvider.description)}</small>
           </span>
           <SandSelect
-            ariaLabel="Router provider"
+            ariaLabel={t("settings.router.providerAria")}
             className="ui-select-trigger"
             disabled={pending}
             menuSize="md"
             onValueChange={(value) => void onChange(value)}
-            options={ROUTER_PROVIDERS.map((option) => ({ value: option.id, label: option.label }))}
+            options={ROUTER_PROVIDERS.map((option) => ({ value: option.id, label: t(`router.${option.id}.label`, option.label) }))}
             placement="bottom-end"
             value={provider}
           />
         </label>
       </SettingsGroup>
-      <SettingsGroup title="Usage">
+      <SettingsGroup title={t("settings.groups.usage")}>
         <div className="sand-provider-usage-card">
-          <strong>{selectedProvider.label}</strong>
-          <span>{selectedProvider.usageDescription}</span>
+          <strong>{t(`router.${selectedProvider.id}.label`, selectedProvider.label)}</strong>
+          <span>{t(`router.${selectedProvider.id}.usage`, selectedProvider.usageDescription)}</span>
         </div>
       </SettingsGroup>
     </div>
@@ -646,6 +663,29 @@ function EgressTunnelSettingsGroup({ available, description, enabled, onChange }
           onCheckedChange={handleChange}
         />
       </div>
+    </SettingsGroup>
+  );
+}
+
+function LanguageSettingsGroup() {
+  const { locale, setLocale, t } = useI18n();
+  return (
+    <SettingsGroup title={t("settings.language.title")}>
+      <label>
+        <span>{t("settings.language.label")}</span>
+        <SandSelect
+          ariaLabel={t("settings.language.label")}
+          className="ui-select-trigger"
+          menuSize="md"
+          onValueChange={(value) => setLocale(value as Locale)}
+          options={[
+            { value: "ko", label: t("settings.language.ko") },
+            { value: "en", label: t("settings.language.en") }
+          ]}
+          placement="bottom-end"
+          value={locale}
+        />
+      </label>
     </SettingsGroup>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
+import { useI18n } from "../../../../i18n";
 import { COMPOSER_ATTACHMENT_LIMIT, attachmentBasename, formatAttachmentBytes, inferAttachmentKind, isComposerDraftEmpty, type ComposerDraft, type DraftAttachment } from "./model";
 import { useVoiceSession, VoiceWaveform, type VoiceTranscriber } from "./voice";
 import { ComposerReplyPill, replyComposerPlaceholder, type ComposerReplyTarget } from "./reply-preview";
@@ -68,7 +69,9 @@ export function selectComposerFiles(files: readonly File[], existingCount: numbe
   return files.slice(0, remaining);
 }
 
-export function ConversationComposer({ acceptedSendGeneration = 0, draft, disabled = false, notice, placeholder = "Ask anything, or drop a file.", transcribeAudio, onChange, onClearReplyTarget, onRemoveAttachment, onStageFiles, onSubmit, replyTarget, editorProviders, scopeKey }: ConversationComposerProps) {
+export function ConversationComposer({ acceptedSendGeneration = 0, draft, disabled = false, notice, placeholder, transcribeAudio, onChange, onClearReplyTarget, onRemoveAttachment, onStageFiles, onSubmit, replyTarget, editorProviders, scopeKey }: ConversationComposerProps) {
+  const { t } = useI18n();
+  const resolvedPlaceholder = placeholder ?? t("composer.placeholder");
   const fileInput = useRef<HTMLInputElement>(null);
   const editorControls = useRef<PromptEditorControls | null>(null);
   const dragDepth = useRef(0);
@@ -189,7 +192,7 @@ export function ConversationComposer({ acceptedSendGeneration = 0, draft, disabl
           }}
           onPasteFiles={stageFiles}
           onSubmit={onSubmit}
-          placeholder={replyTarget == null ? placeholder : replyComposerPlaceholder(replyTarget.preview)}
+          placeholder={replyTarget == null ? resolvedPlaceholder : replyComposerPlaceholder(replyTarget.preview)}
           prompt={draft.prompt}
           providers={editorProviders}
           richText={draft.richText}

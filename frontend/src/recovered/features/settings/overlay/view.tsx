@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useI18n } from "../../../../i18n";
 // @evidence src/app/dist/renderer/assets/index-BlqerJhg.js#L1
 // @evidence src/app/dist/renderer/assets/index-UbX-y3il.js#L131375
 import type { SettingsOverlayParams } from "./entrypoint";
@@ -58,6 +59,7 @@ export function SettingsModalShell({
   trapFocus = true,
   iconPlatform
 }: SettingsModalShellProps) {
+  const { t } = useI18n();
   const visibleSections = settingsSectionsForUsage(sections, showUsage);
   const firstSection = visibleSections[0]?.id ?? "general";
   const resolveSection = (candidate: string | undefined): SettingsSectionId =>
@@ -83,15 +85,16 @@ export function SettingsModalShell({
       className="sand-settings-dialog"
       closeOnBackdrop={closeOnBackdrop}
       closeOnEscape={closeOnEscape}
-      label="Grok Bot settings"
+      label={t("settings.dialog")}
       onClose={onClose}
       open={isOpen}
       trapFocus={trapFocus}
     >
       <div className="sand-settings-layout">
-        <nav aria-label="Settings sections" className="sand-settings-nav">
+        <nav aria-label={t("settings.nav")} className="sand-settings-nav">
           {visibleSections.map((section) => {
             const selected = section.id === active.id;
+            const label = t(`settings.sections.${section.id}`, section.label);
             return (
               <button
                 aria-controls={selected ? panelId : undefined}
@@ -103,15 +106,15 @@ export function SettingsModalShell({
                 type="button"
               >
                 <SandIcon name={section.icon} platform={iconPlatform} size="sm" />
-                <span>{section.label}</span>
+                <span>{label}</span>
               </button>
             );
           })}
         </nav>
 
         <section aria-labelledby={headingId} className="sand-settings-panel" id={panelId}>
-          <SandIconButton aria-label="Close" className="sand-settings-panel__close" icon="close" label="Close" onClick={onClose} size="sm" />
-          <h2 id={headingId}>{active.label}</h2>
+          <SandIconButton aria-label={t("settings.close")} className="sand-settings-panel__close" icon="close" label={t("settings.close")} onClick={onClose} size="sm" />
+          <h2 id={headingId}>{t(`settings.sections.${active.id}`, active.label)}</h2>
           <div className="sand-settings-panel__body">{renderSection(active.id)}</div>
         </section>
       </div>

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { RendererAgent } from "./model";
 import type { CommandPaletteCommand } from "./command-palette-model";
 
@@ -24,7 +25,7 @@ function infoCommand(
   keywords: readonly string[],
   run: () => void
 ): CommandPaletteCommand {
-  return { id, label, icon, keywords, detail: "Current chat", run };
+  return { id, label, icon, keywords, detail: t("palette.currentChat"), run };
 }
 
 /**
@@ -38,7 +39,7 @@ export function commandPaletteRootCommands(input: CommandPaletteRootCommandInput
   if (input.activeAgent.isGroup && input.activeAgent.raw.isSharedRoom !== true) {
     commands.push(infoCommand(
       "info:members",
-      "Members",
+      t("palette.members"),
       "people",
       ["people", "group", "participants"],
       () => input.openInfoSection("members")
@@ -47,7 +48,7 @@ export function commandPaletteRootCommands(input: CommandPaletteRootCommandInput
   if (input.hasChannels) {
     commands.push(infoCommand(
       "info:channels",
-      "Channels",
+      t("palette.channels"),
       "chat-bubbles",
       ["messaging", "platforms", "connect"],
       () => input.openInfoSection("channels")
@@ -55,7 +56,7 @@ export function commandPaletteRootCommands(input: CommandPaletteRootCommandInput
   }
   commands.push(infoCommand(
     "info:settings",
-    "Chat Settings",
+    t("palette.chatSettings"),
     "settings-gear",
     ["details", "notifications"],
     () => input.openInfoSection("settings")
@@ -65,10 +66,10 @@ export function commandPaletteRootCommands(input: CommandPaletteRootCommandInput
     const action = input.computerUpdateAction;
     commands.push({
       id: "update:computer",
-      label: "Update Grok Bot's Computer",
+      label: t("palette.updateComputer"),
       icon: "device-desktop",
       keywords: ["box", "image", "machine", "recreate", "latest", "shared"],
-      detail: "Updates",
+      detail: t("palette.updates"),
       run: () => input.openComputerUpdateConfirm(action)
     });
   }

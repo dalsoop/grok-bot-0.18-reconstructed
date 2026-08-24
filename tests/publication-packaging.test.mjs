@@ -29,10 +29,11 @@ test("publication ignore rules retain reconstructed frontend source", async () =
   assert.equal(matcher.ignores("recovered/generated-output.txt"), true, "root recovery output must remain ignored");
 });
 
-test("default packaging keeps the polished checksum-pinned renderer", async () => {
+test("default packaging uses the reconstructed frontend renderer", async () => {
   const source = await readFile(path.join(repoRoot, "scripts", "package-macos.mjs"), "utf8");
-  assert.match(source, /import \{ buildFidelityReconstructedAsar \} from "\.\/clean-build\.mjs"/);
-  assert.match(source, /await buildFidelityReconstructedAsar\(\)/);
+  assert.match(source, /import \{ buildReconstructedAsar \} from "\.\/clean-build\.mjs"/);
+  assert.match(source, /await buildReconstructedAsar\(\)/);
+  assert.match(source, /package:fidelity/);
 });
 
 test("Router settings use the trusted backend and display recorded inference usage", async () => {
@@ -54,15 +55,14 @@ test("Router settings use the trusted backend and display recorded inference usa
   assert.match(rendererPatch, /desktop\.agent\.getBoxRuntime\(\)/);
   assert.match(rendererPatch, /desktop\.agent\.setBoxRuntime\(r\)/);
   assert.match(rendererPatch, /role:"switch"/);
-  assert.match(rendererPatch, /Use local Docker VM/);
+  assert.match(rendererPatch, /로컬 Docker VM 사용/);
   assert.match(rendererPatch, /onValueChange:l=>\{if\(l!==null\)void e\(l\)\}/);
   assert.match(rendererPatch, /desktop\.secrets\.upsert/);
   assert.doesNotMatch(rendererPatch, /settings\.router-provider\.v1/);
-  assert.match(rendererPatch, /Usage for /);
-  assert.match(rendererPatch, /Requests/);
-  assert.match(rendererPatch, /Input tokens/);
-  assert.match(rendererPatch, /Last used/);
-  assert.match(rendererPatch, /Tracked activity/);
+  assert.match(rendererPatch, /사용량/);
+  assert.match(rendererPatch, /입력 토큰/);
+  assert.match(rendererPatch, /마지막 사용/);
+  assert.match(rendererPatch, /기록된 활동/);
   assert.match(rendererPatch, /RRouterProviders\.filter/);
   assert.match(preload, /getInferenceRouter: \(\) => edge\("getInferenceRouter"\)/);
   assert.match(preload, /getBoxRuntime: \(\) => edge\("getBoxRuntime"\)/);

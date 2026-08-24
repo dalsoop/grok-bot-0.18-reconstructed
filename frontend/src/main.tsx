@@ -1,3 +1,4 @@
+import { LocaleProvider } from "./i18n";
 import { ProductionRenderer } from "./production/ProductionRenderer";
 import { acquireProductionRendererRuntime, mountProductionRenderer, requireProductionRendererMount } from "./production/bootstrap";
 import { PRODUCTION_RENDERER_GAPS } from "./production/evidence";
@@ -5,7 +6,7 @@ import { RootShellErrorBoundary } from "./recovered/features/window-chrome/root-
 
 const mount = requireProductionRendererMount(document.getElementById("root"));
 const runtime = acquireProductionRendererRuntime(window);
-mountProductionRenderer(mount, <RootShellErrorBoundary><ProductionRenderer {...runtime} /></RootShellErrorBoundary>);
+mountProductionRenderer(mount, <LocaleProvider><RootShellErrorBoundary><ProductionRenderer {...runtime} /></RootShellErrorBoundary></LocaleProvider>);
 
 const reportHealth = async () => {
   const health = {

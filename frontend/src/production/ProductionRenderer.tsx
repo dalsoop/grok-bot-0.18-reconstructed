@@ -108,6 +108,7 @@ import { commandPaletteLinksFromConversation, createCommandPaletteLinkMetadataPr
 import { commandPaletteUpdateCommand } from "./command-palette-update-command";
 import { commandPaletteRootCommands, type CommandPaletteComputerUpdateAction, type CommandPaletteInfoSection } from "./command-palette-root-commands";
 import { CoordinatorCallError, createCoordinatorClient, type ProductionCoordinatorClient } from "./coordinator-client";
+import { useI18n } from "../i18n";
 import { UI_TEXT } from "./evidence";
 import { movePinnedAgent, partitionSidebarAgents } from "./sidebar-model";
 import { SignOutDialog } from "../recovered/features/account/session/sign-out";
@@ -616,6 +617,7 @@ export interface ProductionRendererProps {
 }
 
 export function ProductionRenderer({ bridge, coordinatorPort }: ProductionRendererProps) {
+  const { t } = useI18n();
   const [client] = useState(() => createCoordinatorClient(coordinatorPort));
   const [groupMembersRoot] = useState(() => createGroupMembersRootScope(client));
   const [sharedRoomProvider] = useState(() => client == null ? null : createSharedRoomProvider(client));
@@ -3314,25 +3316,25 @@ export function ProductionRenderer({ bridge, coordinatorPort }: ProductionRender
       openComputerUpdateConfirm
     });
     if (orgChartIsAvailable) commands.push({
-      id: "view:org-chart", label: "Org Chart", keywords: ["open", "organization", "network", "graph"], detail: "Views",
+      id: "view:org-chart", label: t("palette.orgChart"), keywords: ["open", "organization", "network", "graph"], detail: t("palette.views"),
       run: () => { setOverlay(null); setWorkspaceRoute("org-chart"); }
     });
     if (hiddenAgents.length > 0) commands.push({
-      id: "open-hidden-chats", label: "Open Hidden Bots", keywords: ["hidden", "unhide", "hide", "sidebar", "bots"], detail: "Sidebar",
+      id: "open-hidden-chats", label: t("palette.openHiddenBots"), keywords: ["hidden", "unhide", "hide", "sidebar", "bots"], detail: t("ui.hiddenBots"),
       run: () => setOverlay("hidden-chats")
     });
     commands.push(...rootCommands.filter((command) => command.id !== "update:computer"));
     if (bridge != null) {
       for (const section of SETTINGS_COMMANDS) commands.push({
-        id: `settings:${section.id}`, label: `Settings: ${section.label}`, keywords: section.keywords, detail: "Settings",
+        id: `settings:${section.id}`, label: t("palette.settingsPrefix", undefined, { label: t(`settings.sections.${section.id}`, section.label) }), keywords: section.keywords, detail: t("palette.settingsDetail"),
         run: () => { setSettingsSection(section.id); setManageSharedRoomId(null); setOverlay("settings"); }
       });
       commands.push({
-        id: "overlay:plugins", label: "Plugins", keywords: ["plugins", "marketplace", "tools", "skills", "mcp", "connectors", "customize"],
+        id: "overlay:plugins", label: t("palette.plugins"), keywords: ["plugins", "marketplace", "tools", "skills", "mcp", "connectors", "customize"],
         run: () => { setPluginQuery(""); setOverlay("plugins"); }
       });
       for (const theme of THEME_COMMANDS) commands.push({
-        id: `theme:${theme.preference}`, label: theme.label, keywords: theme.keywords, detail: "Settings · Appearance", isActive: themePreference === theme.preference,
+        id: `theme:${theme.preference}`, label: t(theme.preference === "system" ? "palette.themeSystem" : theme.preference === "light" ? "palette.themeLight" : "palette.themeDark"), keywords: theme.keywords, detail: t("palette.appearanceDetail"), isActive: themePreference === theme.preference,
         run: () => { void bridge.theme.set(theme.preference).then((state) => {
           setThemePreference(state.preference);
           setResolvedTheme(state.resolved);
@@ -3344,7 +3346,7 @@ export function ProductionRenderer({ bridge, coordinatorPort }: ProductionRender
     if (computerUpdateCommand != null) commands.push(computerUpdateCommand);
     if (updatePaletteCommand != null) commands.push(updatePaletteCommand);
     return commands;
-  }, [activeAgent, agentChannelsController, bridge, computerUpdateAction, hiddenAgents.length, openCommandPaletteInfo, openComputerUpdateConfirm, orgChartIsAvailable, themePreference, updatePaletteCommand]);
+  }, [activeAgent, agentChannelsController, bridge, computerUpdateAction, hiddenAgents.length, openCommandPaletteInfo, openComputerUpdateConfirm, orgChartIsAvailable, t, themePreference, updatePaletteCommand]);
 
   const showSignIn = bridge != null && account != null && account.kind !== "logged-in";
   const showRootLoading = bridge != null && account?.kind === "logged-in" && activeAgent == null && transport === "connecting" && !onboardingOpen;
@@ -3448,7 +3450,7 @@ export function ProductionRenderer({ bridge, coordinatorPort }: ProductionRender
             {connectionController == null ? null : <CoordinatorConnectionHost controller={connectionController} />}
             <ConversationSidebar activeAgentId={activeAgentId} agents={visibleAgents} isHostReachable={transport === "connected"} sections={projectedSidebarSections} sidebarLayout={renderedSidebarLayout} onResize={resizeSidebar} onResizeEnd={finishSidebarResize} onToggleSectionCollapsed={(sectionId, collapsed) => sidebarCollapseStore.setSectionCollapsed(sectionId, collapsed)} listStatus={rosterListStatus} pinnedAgentIds={pinnedAgentIds} onCopyAgentId={copyAgentId} onDuplicateAgent={(agentId) => void duplicateAgent(agentId)} onHideAgent={(agentId) => void hideAgent(agentId)} onNewChat={() => void createAgent()} onOpenAgent={(agentId) => void openAgent(agentId)} onOpenNetwork={agentNetworkTrigger} onOpenProfile={sidebarProfileAction.onSelect} onShowAsyncTasks={account?.kind === "logged-in" && account.isAnysphereUser === true ? openAsyncTasks : undefined} onShowFullConversation={openConversationOutline} onOpenSearch={sidebarSearchTrigger} onRenameAgent={(agentId, name) => void renameAgent(agentId, name)} onReorderPinnedAgents={reorderPinnedAgents} onRequestDeleteAgent={(agent) => setDeleteAgent({ id: agent.id, name: agent.name, isGroup: agent.isGroup })} onRenameSection={renameSection} onRequestDeleteSection={requestDeleteSection} onMoveSection={moveSection} onMoveAgentToSection={moveAgentsToSection} onMoveAgentToNewSection={moveAgentsToNewSection} onSetAgentUnread={(agentId, isUnread) => void setAgentUnread(agentId, isUnread)} onTogglePin={toggleAgentPin} />
           </div>
-          {hiddenAgents.length > 0 && visibleAgents.length > 0 ? <SandButton aria-haspopup="dialog" onClick={() => setOverlay("hidden-chats")} size="sm" variant="secondary"><span>{UI_TEXT.hiddenBots}</span><SandBadge aria-label={`${hiddenAgents.length} hidden bots`}>{hiddenAgents.length}</SandBadge></SandButton> : null}
+          {hiddenAgents.length > 0 && visibleAgents.length > 0 ? <SandButton aria-haspopup="dialog" onClick={() => setOverlay("hidden-chats")} size="sm" variant="secondary"><span>{UI_TEXT.hiddenBots}</span><SandBadge aria-label={t("sidebar.hiddenBotsCount", undefined, { count: hiddenAgents.length })}>{hiddenAgents.length}</SandBadge></SandButton> : null}
           {/* @evidence src/app/dist/renderer/assets/index-UbX-y3il.js#byteOffset=2602084 (s0n Plugins footer button/icon/text composition) */}
           <div className="sand-agents-sidebar__plugins-entry"><SandButton className="sand-agents-sidebar__plugins" leadingIcon="plug" onClick={() => { setPluginQuery(""); setOverlay("plugins"); }} shape="pill" size="md" variant="secondary">{UI_TEXT.plugins}</SandButton></div>
           <AccountMenu
@@ -3458,7 +3460,7 @@ export function ProductionRenderer({ bridge, coordinatorPort }: ProductionRender
             displayName={accountName(account)}
             experimentsSnapshot={bridge.experiments.initialSnapshot}
             isOpen={accountMenuOpen}
-            labels={{ about: UI_TEXT.about, changeLimit: "Change limit", helpCenter: UI_TEXT.helpCenter, included: "Included", ios: "Get Grok Bot for iOS", logOut: UI_TEXT.logOut, onDemand: "On-demand", sendFeedback: UI_TEXT.sendFeedback, settings: UI_TEXT.settings, signIn: UI_TEXT.signIn, spendThisCycle: "Spend this cycle", weeklyUsage: "Weekly usage" }}
+            labels={{ about: UI_TEXT.about, changeLimit: t("ui.changeLimit"), helpCenter: UI_TEXT.helpCenter, included: t("ui.included"), ios: t("ui.ios"), logOut: UI_TEXT.logOut, onDemand: t("ui.onDemand"), sendFeedback: UI_TEXT.sendFeedback, settings: UI_TEXT.settings, signIn: UI_TEXT.signIn, spendThisCycle: t("ui.spendThisCycle"), weeklyUsage: t("ui.weeklyUsage") }}
             onError={setNotice}
             onOpenAbout={() => setOverlay("about")}
             onOpenChange={setAccountMenuOpen}

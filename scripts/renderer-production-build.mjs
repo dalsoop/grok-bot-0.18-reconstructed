@@ -306,6 +306,7 @@ export async function buildProductionRenderer({ outputRoot }) {
     configFile: false,
     root: path.join(repoRoot, "frontend"),
     publicDir: false,
+    appType: "spa",
     plugins: [react(), {
       name: "renderer-clean-source-banner",
       enforce: "post",
@@ -321,8 +322,11 @@ export async function buildProductionRenderer({ outputRoot }) {
       outDir: rendererRoot,
       reportCompressedSize: false,
       sourcemap: false,
+      rollupOptions: {
+        input: path.join(repoRoot, "frontend/index.html"),
+      },
     },
-    logLevel: "silent",
+    logLevel: "error",
   });
   const assets = await copyRuntimeAssets(rendererRoot);
   const katex = await copyKatexRuntimeAssets(rendererRoot);
