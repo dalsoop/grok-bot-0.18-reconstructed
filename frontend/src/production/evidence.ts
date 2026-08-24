@@ -161,7 +161,9 @@ export const PRODUCTION_RENDERER_GAPS = {
   broadcast: "The shipped command availability explicitly marks broadcast unavailable because it has no current user path."
 } as const;
 
-export const UI_TEXT = {
+import { t } from "../i18n";
+
+export const UI_TEXT_EN = {
   account: "Account",
   about: "About",
   cancel: "Cancel",
@@ -188,3 +190,14 @@ export const UI_TEXT = {
   signOutTitle: "Sign out?",
   title: "Grok Bot"
 } as const;
+
+/** Localized chrome copy. English fallbacks remain the evidence anchors in UI_TEXT_EN. */
+export const UI_TEXT: typeof UI_TEXT_EN = new Proxy(UI_TEXT_EN, {
+  get(target, prop) {
+    if (typeof prop !== "string" || !(prop in target)) {
+      return Reflect.get(target, prop);
+    }
+    const fallback = target[prop as keyof typeof UI_TEXT_EN];
+    return t(`ui.${prop}`, fallback);
+  }
+}) as typeof UI_TEXT_EN;

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../../../../i18n";
 import type { RendererAgent } from "../../../../production/model";
 import { ComputerHeaderControl } from "../../computer/shell/view";
 import { SharedRoomHeaderTrigger, type SharedRoomHeaderTriggerProps } from "../../agent-info/shared-room/trigger";
@@ -20,16 +21,17 @@ export interface ConversationAgentHeaderProps {
 }
 
 export function ConversationAgentHeader({ agent, isComputerActive, isInfoOpen, onToggleInfo, onToggleSettings, sharedRoomTrigger, trailing }: ConversationAgentHeaderProps) {
+  const { t } = useI18n();
   const avatarKind = agent.isSharedRoom === true ? "shared-room" : agent.isGroup === true ? "group" : "agent";
   const identity = <>
     <span className="sand-chat-header__avatar"><AgentAvatar agentId={agent.id} kind={avatarKind} memberIds={agent.memberIds} dataUrl={agent.avatarDataUrl} color={agent.avatarColor} shape={agent.avatarShape} currentActivity={agent.currentActivity} isComposingMessage={agent.isComposingMessage} isRunning={agent.isRunning} awaitingUserResponse={agent.awaitingUserResponse} size="md" /></span>
     <span id="sand-conversation-heading">{agent.name}</span>
-    {agent.isRunning ? <small>Working</small> : null}
+    {agent.isRunning ? <small>{t("header.working")}</small> : null}
   </>;
   return <div aria-labelledby="sand-conversation-heading" className="sand-chat-header" role="group">
     {onToggleSettings == null
       ? <div className="sand-chat-header__identity">{identity}</div>
-      : <button aria-controls="sand-conversation-details" aria-expanded={isInfoOpen} aria-label="View agent settings" className="sand-chat-header__identity" data-info-row="settings" onClick={onToggleSettings} type="button">{identity}</button>}
+      : <button aria-controls="sand-conversation-details" aria-expanded={isInfoOpen} aria-label={t("header.viewAgentSettings")} className="sand-chat-header__identity" data-info-row="settings" onClick={onToggleSettings} type="button">{identity}</button>}
     <div className="sand-chat-header__controls">
       {sharedRoomTrigger == null ? null : <SharedRoomHeaderTrigger {...sharedRoomTrigger} />}
       {agent.isGroup ? null : <ComputerHeaderControl active={isComputerActive} isInfoOpen={isInfoOpen} onToggle={onToggleInfo} />}

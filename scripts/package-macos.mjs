@@ -6,7 +6,7 @@ import {
   reconstructedBundleId,
   reconstructedName
 } from "./lib/config.mjs";
-import { buildFidelityReconstructedAsar } from "./clean-build.mjs";
+import { buildReconstructedAsar } from "./clean-build.mjs";
 import { signAppBundleAdHoc } from "./lib/codesign.mjs";
 import { verifyOfficialMacReference, verifyReconstructedMacPackage } from "./lib/macos-package-verification.mjs";
 import { run } from "./lib/process.mjs";
@@ -16,10 +16,11 @@ if (process.platform !== "darwin") {
   throw new Error("The reconstructed macOS application can only be packaged on macOS.");
 }
 
-// Keep the checksum-pinned shipped renderer as the polished UI authority. Small
-// reconstructed UI extensions are installed by the clean preload, leaving the
-// original renderer chunks byte-for-byte intact.
-const { builtAsar, builtAsarUnpacked, runtimeApp } = await buildFidelityReconstructedAsar();
+// Package the reconstructed frontend so locale strings and settings live in
+// the same source tree as the rest of the reconstruction. Fidelity packaging
+// that retains the checksum-pinned shipped renderer remains available as
+// `npm run package:fidelity`.
+const { builtAsar, builtAsarUnpacked, runtimeApp } = await buildReconstructedAsar();
 // Keep the signed release audit separate from the reconstructed package audit:
 // the official app is reference-only and is never used as the runtime payload.
 await verifyOfficialMacReference({ runtimeApp });

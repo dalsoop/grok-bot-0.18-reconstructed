@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useI18n } from "../../../i18n";
 import type { DesktopBridge } from "../../contracts/desktop-bridge";
 import { setWindowChromeVariables, WINDOW_CHROME_METRICS } from "./model";
 import "./view.css";
@@ -33,6 +34,7 @@ export interface WindowChromeProps {
 }
 
 export function WindowChrome({ bridge, isFullscreen, isMaximized, isOverlayTone = false }: WindowChromeProps) {
+  const { t } = useI18n();
   useEffect(() => setWindowChromeVariables(bridge.platform, isFullscreen), [bridge.platform, isFullscreen]);
 
   useEffect(() => {
@@ -47,9 +49,9 @@ export function WindowChrome({ bridge, isFullscreen, isMaximized, isOverlayTone 
 
   return <>{dragRegion}<div className={`sand-window-controls ${OUTER_CLASS_NAME}`}>
     <div className={INNER_CLASS_NAME}>
-      <button aria-label="Minimize" className={CONTROL_CLASS_NAME} onClick={() => void bridge.windowControls.minimize().catch(() => undefined)} title="Minimize" type="button"><WindowIcon name="minus" /></button>
-      <button aria-label={isMaximized ? "Restore" : "Maximize"} className={CONTROL_CLASS_NAME} onClick={() => void bridge.windowControls.toggleMaximize().catch(() => undefined)} title={isMaximized ? "Restore" : "Maximize"} type="button"><WindowIcon name={isMaximized ? "copy" : "square"} /></button>
-      <button aria-label="Close" className={CLOSE_CONTROL_CLASS_NAME} onClick={() => void bridge.windowControls.close().catch(() => undefined)} title="Close" type="button"><WindowIcon name="close" /></button>
+      <button aria-label={t("chrome.minimize")} className={CONTROL_CLASS_NAME} onClick={() => void bridge.windowControls.minimize().catch(() => undefined)} title={t("chrome.minimize")} type="button"><WindowIcon name="minus" /></button>
+      <button aria-label={isMaximized ? t("chrome.restore") : t("chrome.maximize")} className={CONTROL_CLASS_NAME} onClick={() => void bridge.windowControls.toggleMaximize().catch(() => undefined)} title={isMaximized ? t("chrome.restore") : t("chrome.maximize")} type="button"><WindowIcon name={isMaximized ? "copy" : "square"} /></button>
+      <button aria-label={t("chrome.close")} className={CLOSE_CONTROL_CLASS_NAME} onClick={() => void bridge.windowControls.close().catch(() => undefined)} title={t("chrome.close")} type="button"><WindowIcon name="close" /></button>
     </div>
   </div></>;
 }

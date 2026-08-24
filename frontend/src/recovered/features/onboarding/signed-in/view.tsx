@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TransitionEvent, type WheelEvent } from "react";
+import { useI18n } from "../../../../i18n";
 import type { DesktopBridge } from "../../../contracts/desktop-bridge";
 import type { ProductionCoordinatorClient } from "../../../../production/coordinator-client";
 import { createCoordinatorOnboardingReadiness, type OnboardingComputerReadiness, type OnboardingComputerSnapshot, type OnboardingComputerStatusSource } from "./computer-readiness";
@@ -61,8 +62,9 @@ function useSceneBeat(active: boolean, intervalMs: number, limit: number): numbe
   }, [active, intervalMs, limit]);
   return beat;
 }
-function Footer({ onBack, onForward, forwardLabel = "Next", disabled = false }: { onBack?: () => void; onForward(): void; forwardLabel?: string; disabled?: boolean }) {
-  return <div className="sand-onboarding__footer"><button disabled={disabled} onClick={onForward} type="button">{forwardLabel}</button><span>{onBack == null ? null : <button onClick={onBack} type="button">Back</button>}</span></div>;
+function Footer({ onBack, onForward, forwardLabel, disabled = false }: { onBack?: () => void; onForward(): void; forwardLabel?: string; disabled?: boolean }) {
+  const { t } = useI18n();
+  return <div className="sand-onboarding__footer"><button disabled={disabled} onClick={onForward} type="button">{forwardLabel ?? t("onboarding.next")}</button><span>{onBack == null ? null : <button onClick={onBack} type="button">{t("onboarding.back")}</button>}</span></div>;
 }
 function FramedStep({ step, exiting = false, children }: { step: OnboardingStep; exiting?: boolean; children: ReactNode }) {
   return <div aria-hidden={exiting || undefined} className="sand-onboarding__step" style={exiting ? { animation: "sand-onboarding-step-exit .1s ease-in both", pointerEvents: "none" } : undefined}><main aria-labelledby={`sand-onboarding-${step}-heading`}>{children}</main></div>;
@@ -159,17 +161,19 @@ function ToolPickerStep({ dailyTools, onDailyToolsChange, onBack, onForward }: {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const tools = filterDailyTools(deferredQuery);
-  return <StepLayout step="tools" title="What do you use every day?" footer={<Footer onBack={onBack} onForward={onForward} />}><label><SearchIcon /><input aria-label="Search tools" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search" spellCheck={false} type="text" value={query} /></label><div>{tools.length === 0 ? <p>No tools match “{deferredQuery.trim()}”</p> : tools.map((tool, index) => { const selected = dailyTools.includes(tool.label); return <button aria-pressed={selected} data-logo={tool.logo} key={tool.logo} onClick={() => onDailyToolsChange(toggleDailyTool(dailyTools, tool.label))} style={{ animationDelay: `${Math.min(index * 22, 330)}ms` }} type="button"><ToolLogo name={tool.logo} sizePx={32} /><span>{tool.label}</span>{selected ? <span aria-hidden="true">✓</span> : null}</button>; })}</div></StepLayout>;
+  const { t } = useI18n();
+  return <StepLayout step="tools" title={t("onboarding.tools")} footer={<Footer onBack={onBack} onForward={onForward} />}><label><SearchIcon /><input aria-label={t("onboarding.searchTools")} onChange={(event) => setQuery(event.currentTarget.value)} placeholder={t("onboarding.search")} spellCheck={false} type="text" value={query} /></label><div>{tools.length === 0 ? <p>No tools match “{deferredQuery.trim()}”</p> : tools.map((tool, index) => { const selected = dailyTools.includes(tool.label); return <button aria-pressed={selected} data-logo={tool.logo} key={tool.logo} onClick={() => onDailyToolsChange(toggleDailyTool(dailyTools, tool.label))} style={{ animationDelay: `${Math.min(index * 22, 330)}ms` }} type="button"><ToolLogo name={tool.logo} sizePx={32} /><span>{tool.label}</span>{selected ? <span aria-hidden="true">✓</span> : null}</button>; })}</div></StepLayout>;
 }
 
 export function SignedInOnboardingStep({ step, draft, dailyTools, meetBeat = 0, demoBeat = 0, jobsBeat = 0, error = null, computer = EMPTY_COMPUTER, isAvatarLanded = false, renderCharacter, onAvatarSlotAttached, onDraftChange, onDailyToolsChange, onBack, onForward, onCreate }: {
   step: OnboardingStep; draft: OnboardingDraft; dailyTools: string[]; meetBeat?: number; demoBeat?: number; jobsBeat?: number; error?: string | null; computer?: OnboardingComputerSnapshot; isAvatarLanded?: boolean;
   renderCharacter?: OnboardingCharacterRenderer; onAvatarSlotAttached?(node: HTMLDivElement | null): void; onDraftChange(draft: OnboardingDraft): void; onDailyToolsChange(tools: string[]): void; onBack(): void; onForward(): void; onCreate(): void;
 }) {
+  const { t } = useI18n();
   const normalizedDraft = normalizeOnboardingDraft(draft);
-  if (step === "meet") return <StepLayout step={step} title="Meet Grok Bot" footer={<Footer onForward={onForward} />}><div aria-hidden="true" className="sand-onboarding__composer"><p>{typedMeetText(meetBeat)}{meetBeat >= ONBOARDING_MEET_DELAY_BEATS && meetBeat < ONBOARDING_MEET_DELAY_BEATS + MEET_TYPED_TEXT.length ? <span style={{ borderLeft: "1px solid currentColor", display: "inline-block", height: "1em" }} /> : null}</p><span><button aria-label="Attach" tabIndex={-1} type="button">+</button><button aria-label="Send" onClick={onForward} tabIndex={-1} type="button">↑</button></span></div></StepLayout>;
-  if (step === "computer-demo") return <StepLayout step={step} title="Grok Bot has its own computer and works just like you" footer={<Footer onBack={onBack} onForward={onForward} />}><ComputerDemo beat={demoBeat} /></StepLayout>;
-  if (step === "jobs") return <StepLayout step={step} title="Give each Bot a job" footer={<Footer onBack={onBack} onForward={onForward} />}><div aria-hidden="true">{ONBOARDING_JOBS.map((job) => <span className="sand-onboarding__job-bubble" key={job.id} style={{ opacity: jobsBeat >= 2 ? 1 : 0, transform: `translate(${job.x}px, ${job.y + ONBOARDING_JOB_BUBBLE_Y_OFFSET}px) translate(-50%, 0)` }}>{job.label}</span>)}</div></StepLayout>;
+  if (step === "meet") return <StepLayout step={step} title={t("onboarding.meet")} footer={<Footer onForward={onForward} />}><div aria-hidden="true" className="sand-onboarding__composer"><p>{typedMeetText(meetBeat)}{meetBeat >= ONBOARDING_MEET_DELAY_BEATS && meetBeat < ONBOARDING_MEET_DELAY_BEATS + MEET_TYPED_TEXT.length ? <span style={{ borderLeft: "1px solid currentColor", display: "inline-block", height: "1em" }} /> : null}</p><span><button aria-label="Attach" tabIndex={-1} type="button">+</button><button aria-label="Send" onClick={onForward} tabIndex={-1} type="button">↑</button></span></div></StepLayout>;
+  if (step === "computer-demo") return <StepLayout step={step} title={t("onboarding.computer")} footer={<Footer onBack={onBack} onForward={onForward} />}><ComputerDemo beat={demoBeat} /></StepLayout>;
+  if (step === "jobs") return <StepLayout step={step} title={t("onboarding.jobs")} footer={<Footer onBack={onBack} onForward={onForward} />}><div aria-hidden="true">{ONBOARDING_JOBS.map((job) => <span className="sand-onboarding__job-bubble" key={job.id} style={{ opacity: jobsBeat >= 2 ? 1 : 0, transform: `translate(${job.x}px, ${job.y + ONBOARDING_JOB_BUBBLE_Y_OFFSET}px) translate(-50%, 0)` }}>{job.label}</span>)}</div></StepLayout>;
   if (step === "tools") return <ToolPickerStep dailyTools={dailyTools} onBack={onBack} onDailyToolsChange={onDailyToolsChange} onForward={onForward} />;
   if (step === "create") return <section className="sand-onboarding__create"><aside aria-label="Sidebar preview"><div aria-hidden="true" /><div><button aria-label="Create your first Bot" className="sand-agent-item" disabled type="button"><strong>Create your first Bot</strong></button><p>No chats yet</p></div></aside><div><header><h1 id={`sand-onboarding-${step}-heading`}>New Bot</h1></header><div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 24 }}>
     <div ref={onAvatarSlotAttached} style={{ height: 64, width: 64 }}><span style={{ display: "block", opacity: isAvatarLanded ? 1 : 0, transition: "opacity .12s" }}>{(renderCharacter ?? defaultOnboardingCharacterRenderer)({ color: normalizedDraft.color, shape: normalizedDraft.shape, sizePx: 64, state: "happy" })}</span></div>

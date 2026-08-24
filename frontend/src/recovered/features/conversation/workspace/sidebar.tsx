@@ -1,4 +1,5 @@
 import { createElement, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { t, useI18n } from "../../../../i18n";
 import type { ConversationAgentSummary } from "./model";
 import { SIDEBAR_LAYOUT_BOUNDS, type SidebarLayoutState } from "./sidebar-layout-state";
 import { AgentRowActions } from "../../../../production/AgentRowActions";
@@ -98,7 +99,7 @@ export interface SidebarSelectionActionsProps {
 
 function relativeTime(updatedAt: number, now: number): string {
   const seconds = Math.max(0, Math.round((now - updatedAt) / 1000));
-  if (seconds < 60) return "now";
+  if (seconds < 60) return t("sidebar.now");
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.round(minutes / 60);
@@ -121,33 +122,35 @@ function renderPreviewStatus({ ariaLabel, marker, presence }: { readonly ariaLab
 }
 
 export function AgentSidebarHeader({ onBroadcast, onNewChat, onOpenNetwork, onOpenSearch, isCollapsed = false }: Pick<ConversationSidebarProps, "onBroadcast" | "onNewChat" | "onOpenNetwork" | "onOpenSearch"> & { isCollapsed?: boolean }) {
+  const { t } = useI18n();
   const hasCollaborationActions = onBroadcast != null || onOpenNetwork != null;
   return (
     <>
       <header className="sand-agents-sidebar__header">
         <div className={isCollapsed ? "sand-agents-sidebar__rail-new" : "sand-agents-sidebar__new-actions"}>
           {!isCollapsed && hasCollaborationActions ? <>
-            <SandIconButton aria-label="Broadcast to agents" className="sand-agents-sidebar__broadcast" icon="megaphone" label="Broadcast to agents" onClick={onBroadcast} size="sm" />
+            <SandIconButton aria-label={t("sidebar.broadcast")} className="sand-agents-sidebar__broadcast" icon="megaphone" label={t("sidebar.broadcast")} onClick={onBroadcast} size="sm" />
             {onOpenNetwork == null ? null : <SandIconButton aria-label={AGENT_NETWORK_TRIGGER.ariaLabel} className={AGENT_NETWORK_TRIGGER.className} icon={AGENT_NETWORK_TRIGGER.icon} label={AGENT_NETWORK_TRIGGER.ariaLabel} onClick={onOpenNetwork} size="sm" />}
           </> : null}
           {/* @evidence src/app/dist/renderer/assets/index-UbX-y3il.js bytes 2358208-2358400 */}
           {/* u0n: exact New chat button aria label, DOM class, native button semantics, and callback seam. */}
-          <SandIconButton aria-label="New" className="sand-agents-sidebar__new" icon="plus" label="New" onClick={onNewChat} size="sm" shape={isCollapsed ? "circle" : "square"} title="New chat" />
+          <SandIconButton aria-label={t("sidebar.new")} className="sand-agents-sidebar__new" icon="plus" label={t("sidebar.new")} onClick={onNewChat} size="sm" shape={isCollapsed ? "circle" : "square"} title={t("sidebar.newChat")} />
         </div>
       </header>
       {/* @evidence src/app/dist/renderer/assets/index-UbX-y3il.js#byteOffset=2605212 (a0n search control; sibling of the header) */}
-      {!isCollapsed && onOpenSearch != null ? <SandButton aria-label="Search" className="sand-agents-sidebar__search" onClick={onOpenSearch.onClick} onKeyDown={onOpenSearch.onKeyDown} size="md" variant="secondary"><SandIcon name="search" size="md" />Search</SandButton> : null}
+      {!isCollapsed && onOpenSearch != null ? <SandButton aria-label={t("sidebar.search")} className="sand-agents-sidebar__search" onClick={onOpenSearch.onClick} onKeyDown={onOpenSearch.onKeyDown} size="md" variant="secondary"><SandIcon name="search" size="md" />{t("sidebar.search")}</SandButton> : null}
     </>
   );
 }
 
 export function SidebarSelectionActions({ selectedAgentIds, selectedSectionableCount, sections, onMoveSelectedAgentsToSection, onMoveSelectedAgentsToNewSection, onDeleteSelectedAgents, onClearAgentSelection, onCreatedSection }: SidebarSelectionActionsProps) {
+  const { t } = useI18n();
   const [moveMenuOpen, setMoveMenuOpen] = useState(false);
   const selectedCount = selectedAgentIds.length;
   const canMove = selectedSectionableCount > 0 && (onMoveSelectedAgentsToSection != null || onMoveSelectedAgentsToNewSection != null);
   const canMoveToExisting = canMove && sections != null && sections.length > 0 && onMoveSelectedAgentsToSection != null;
-  const moveLabel = selectedCount === 1 ? "Move selected agent to section" : `Move ${selectedCount} selected agents to section`;
-  const deleteLabel = selectedCount === 1 ? "Delete selected agent" : `Delete ${selectedCount} selected agents`;
+  const moveLabel = selectedCount === 1 ? t("sidebar.moveSelectedOne") : t("sidebar.moveSelectedMany", undefined, { count: selectedCount });
+  const deleteLabel = selectedCount === 1 ? t("sidebar.deleteSelectedOne") : t("sidebar.deleteSelectedMany", undefined, { count: selectedCount });
 
   const closeMoveMenu = () => {
     setMoveMenuOpen(false);
@@ -161,14 +164,14 @@ export function SidebarSelectionActions({ selectedAgentIds, selectedSectionableC
 
   return <header className="sand-agents-sidebar__header sand-agents-sidebar__selection-actions">
     {canMove ? <SandMenuRoot closeOnSelect={false} onOpenChange={setMoveMenuOpen} open={moveMenuOpen} placement="bottom-start">
-      <SandMenuTrigger><SandButton aria-label={moveLabel} size="sm" variant="secondary">Move</SandButton></SandMenuTrigger>
-      <SandMenuContent ariaLabel="Move to section">
+      <SandMenuTrigger><SandButton aria-label={moveLabel} size="sm" variant="secondary">{t("sidebar.move")}</SandButton></SandMenuTrigger>
+      <SandMenuContent ariaLabel={t("sidebar.moveToSection")}>
         {canMoveToExisting ? sections?.map((section, index) => <SandMenuItem index={index} key={section.id} onSelect={() => { onMoveSelectedAgentsToSection?.(selectedAgentIds, section.id); closeMoveMenu(); }}>{section.name}</SandMenuItem>) : null}
-        {onMoveSelectedAgentsToNewSection == null ? null : <SandMenuItem index={sections?.length ?? 0} onSelect={moveToNewSection}>New section</SandMenuItem>}
+        {onMoveSelectedAgentsToNewSection == null ? null : <SandMenuItem index={sections?.length ?? 0} onSelect={moveToNewSection}>{t("sidebar.newSection")}</SandMenuItem>}
       </SandMenuContent>
     </SandMenuRoot> : null}
-    {onDeleteSelectedAgents == null ? null : <SandButton aria-label={deleteLabel} onClick={onDeleteSelectedAgents} sentiment="danger" size="sm">Delete</SandButton>}
-    {onClearAgentSelection == null ? null : <SandButton aria-label="Clear selection" onClick={onClearAgentSelection} size="sm" variant="secondary">Clear</SandButton>}
+    {onDeleteSelectedAgents == null ? null : <SandButton aria-label={deleteLabel} onClick={onDeleteSelectedAgents} sentiment="danger" size="sm">{t("sidebar.delete")}</SandButton>}
+    {onClearAgentSelection == null ? null : <SandButton aria-label={t("sidebar.clearSelection")} onClick={onClearAgentSelection} size="sm" variant="secondary">{t("sidebar.clear")}</SandButton>}
   </header>;
 }
 
@@ -202,15 +205,16 @@ export interface AgentSidebarItemProps {
 }
 
 export function AgentSidebarItem({ agent, active, now, isCollapsed = false, isSelected = false, selectionEnabled = false, sourceSectionId, sections, onMoveAgentToSection, onMoveAgentToNewSection, onToggleSelect, onRangeSelect, onOpen, onHide, onRequestDelete, onRename, onCopyAgentId, onDuplicateAgent, onTogglePin, onReorderPinnedAgents, onSetAgentUnread, onOpenProfile, onShowFullConversation, onShowAsyncTasks, isHostReachable = false, isPreviewEnabled = true }: AgentSidebarItemProps) {
+  const { t } = useI18n();
   const [isRenaming, setIsRenaming] = useState(false);
   const activity = activityLabel(agent);
   const status = projectSidebarAgentStatus({ hasUnread: agent.hasUnread, isRunning: agent.isRunning, layout: agent.isPinned === true ? "pinned" : isCollapsed ? "collapsed" : "expanded", waitingReason: agent.waitingReason });
   const rowLayout = agent.isPinned === true ? "pinned" : isCollapsed ? "collapsed" : "expanded";
   const canMoveToSection = !agent.isPinned && sourceSectionId != null && onMoveAgentToSection != null;
   const detail = agent.draftPrompt?.trim()
-      ? <>Draft: {agent.draftPrompt}</>
+      ? <>{t("sidebar.draft", undefined, { text: agent.draftPrompt })}</>
       : agent.waitingReason
-        ? <>Waiting for you: {agent.waitingReason}</>
+        ? <>{t("sidebar.waiting", undefined, { reason: agent.waitingReason })}</>
       : agent.lastMessage ?? null;
   const row = <button
     aria-label={agent.name}
